@@ -402,26 +402,52 @@ export async function fetchVaultState(vaultAddress) {
 
 let cachedMetaMaskSdk = null;
 
-async function discoverInjectedProvider() {
-  if (typeof window === 'undefined') return null;
-  if (window.ethereum) return window.ethereum;
+async function discoverAllInjectedProviders(waitMs = 300) {
+  if (typeof window === 'undefined') return [];
+  const providers = [];
+  const seen = new Set();
 
-  return new Promise((resolve) => {
-    let found = null;
+  const add = (p, info = null) => {
+    if (p && !seen.has(p)) {
+      seen.add(p);
+      providers.push({ provider: p, info });
+    }
+  };
+
+  await new Promise((resolve) => {
     const handler = (event) => {
-      if (!found && event?.detail?.provider) {
-        found = event.detail.provider;
-        window.removeEventListener('eip6963:announceProvider', handler);
-        resolve(found);
+      if (event?.detail?.provider) {
+        add(event.detail.provider, event.detail.info || null);
       }
     };
     window.addEventListener('eip6963:announceProvider', handler);
     window.dispatchEvent(new Event('eip6963:requestProvider'));
     setTimeout(() => {
       window.removeEventListener('eip6963:announceProvider', handler);
-      resolve(found);
-    }, 250);
+      resolve();
+    }, waitMs);
   });
+
+  if (window.ethereum?.providers && Array.isArray(window.ethereum.providers)) {
+    for (const p of window.ethereum.providers) add(p, null);
+  }
+  if (window.ethereum) {
+    add(window.ethereum, null);
+  }
+
+  // Prefer MetaMask first
+  providers.sort((a, b) => {
+    const aMM = a.info?.rdns === 'io.metamask' || a.provider?.isMetaMask ? 1 : 0;
+    const bMM = b.info?.rdns === 'io.metamask' || b.provider?.isMetaMask ? 1 : 0;
+    return bMM - aMM;
+  });
+
+  return providers.map((x) => x.provider);
+}
+
+async function discoverInjectedProvider() {
+  const list = await discoverAllInjectedProviders(300);
+  return list[0] || null;
 }
 
 async function connectViaMetaMaskMobile() {
@@ -464,13 +490,23 @@ async function buildSessionFromProvider(ethereum, account) {
 
 export async function restoreWalletAndZamaSdk() {
   if (typeof window === 'undefined') return null;
-  if (localStorage.getItem('blindstop_wallet_connected') !== '1') return null;
-  const ethereum = await discoverInjectedProvider();
-  if (!ethereum) return null;
-  const accounts = await ethereum.request({ method: 'eth_accounts' });
-  const account = accounts?.[0];
-  if (!account) return null;
-  return buildSessionFromProvider(ethereum, account);
+
+  for (const waitMs of [250, 500]) {
+    const providers = await discoverAllInjectedProviders(waitMs);
+    for (const ethereum of providers) {
+      try {
+        const accounts = await ethereum.request({ method: 'eth_accounts' });
+        const account = accounts?.[0];
+        if (account) {
+          localStorage.setItem('blindstop_wallet_connected', '1');
+          return buildSessionFromProvider(ethereum, account);
+        }
+      } catch {
+        // try next provider
+      }
+    }
+  }
+  return null;
 }
 
 export async function connectWalletAndZamaSdk() {
