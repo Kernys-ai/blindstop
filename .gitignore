@@ -1,0 +1,22 @@
+# Foundry
+out/
+cache/
+broadcast/
+dependencies/
+
+# Node / Vite
+node_modules/
+web/node_modules/
+web/dist/
+*.log
+
+# Environment & Keys
+.env
+.env.*
+*.pem
+*.key
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,181 @@
+{
+  "network": "BNB Smart Chain Testnet",
+  "chainId": 97,
+  "chainlinkBnbUsd": "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526",
+  "chainlinkBtcUsd": "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
+  "chainlinkEthUsd": "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7",
+  "tokenAddress": "0x9be86C689E2a8770622F5093866B2358c1CffdFd",
+  "tokenDeployTx": "0x8d2b60f047c301c9ad5c159579a001422acd2d0cd37c0c3655d14ebbb934bee5",
+  "vaultAddress": "0xc57A088E1C394C19b92ab809444Db33FB8eFD021",
+  "vaultDeployTx": "0x99f0885f4888775396ed9a781d585b4024c54896c89d475dd8a17a7d37b4d30b",
+  "officialCusdcVaultAddress": "0x36f857a093e5a07d9269a6e4e36f797c7dd057db",
+  "officialCusdcVaultDeployTx": "0x268111d2217213a170aba4cab5d292210077bcb4a7a36fe7771fa680bbd5443a",
+  "zamaOfficialCusdcMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "vaultV1Address": "0x49E2B15468D424453670850192C63d1a628C6e25",
+  "admin": "0xdB78744DBab7D26D5471BFa929CDe9825901698E",
+  "steps": [
+    {
+      "id": "v2-1",
+      "role": "Admin / LP",
+      "label": "[v2] ERC-7984 Operator Approval for BlindStopVault v2",
+      "txHash": "0xce2586a87e40b33ebd80ff496919374b186c3a99d3fe7d24b3236a90f98fd4bd",
+      "gasUsed": "48339"
+    },
+    {
+      "id": "v2-2",
+      "role": "Admin / LP",
+      "label": "[v2] Deposit 50,000 Encrypted cUSDC Liquidity (BNB/BTC/ETH Vault)",
+      "txHash": "0x8cbd8b389f0cbe541e6195c260f6af486934b8798fa068591749919c72d5e505",
+      "gasUsed": "661083"
+    },
+    {
+      "id": "v2-3",
+      "role": "Admin",
+      "label": "[v2] Designate Risk Auditor + Protocol Solvency ACL",
+      "txHash": "0x2c94b5193ae78befa9bdfedb4fe91d51d94fcd4dfab658fd7a1736e78ffdd985",
+      "gasUsed": "147537"
+    },
+    {
+      "id": "v2-4",
+      "role": "Admin",
+      "label": "[v2] Transfer Vault v2 Admin + Solvency ACL to User MetaMask",
+      "txHash": "0x52cea6aef5371e0c5aab2480a4b59421d3047adbf77caad0d9154ac9c65f1fef",
+      "gasUsed": "147332"
+    },
+    {
+      "id": "v2-5",
+      "role": "Trader",
+      "label": "[v2] Trader Faucet (100k cUSDC) + Vault v2 Operator Auth",
+      "txHash": "0x2c8e886c9712876cabf6ec7c480b3937c0952f86208c3f4d1b0ae830ef988789",
+      "gasUsed": "48339"
+    },
+    {
+      "id": "v2-6",
+      "role": "Trader",
+      "label": "[v2] Open Encrypted 5x BNB-PERP Long (Dir/Margin/Lev/SL/TP Shielded)",
+      "txHash": "0x835292ed775f422715a89f5fcafa31957160fa76a36ff348d4348a17a3ac8f62",
+      "gasUsed": "1644336"
+    },
+    {
+      "id": "v2-7",
+      "role": "Trader",
+      "label": "[v2] updateShieldedOrders (Move Stop-Loss Higher Without Leakage)",
+      "txHash": "0x3c5d6501bdaf49651f8ea5e1dbccb509f3e9c7e051d1518461aab9d47636d69e",
+      "gasUsed": "562240"
+    },
+    {
+      "id": "v2-8",
+      "role": "Trader",
+      "label": "[v2] addConfidentialMargin (+500 Encrypted cUSDC Top-Up)",
+      "txHash": "0x0880f4d166b67a1bbd9f310f49126bd75a8f0d612689ede054fd8dfa5e750e21",
+      "gasUsed": "1203753"
+    },
+    {
+      "id": "v2-9",
+      "role": "Trader",
+      "label": "[v2] Grant Selective Auditor ACL on Position #1",
+      "txHash": "0x990f8459a182521f20a4ec928c11485f25b38aad1c1993229296a48b2d978bd8",
+      "gasUsed": "450262"
+    },
+    {
+      "id": "v2-10",
+      "role": "MEV / Keeper",
+      "label": "[v2] checkAndSettleBatch (Zero-Leakage Probe → Encrypted 0 Payout)",
+      "txHash": "0x692637c9910a5e6f538e8e6ee4192e7877b572492b8c5277562267076590b711",
+      "gasUsed": "1610931"
+    },
+    {
+      "id": "v2-11",
+      "role": "Trader",
+      "label": "[v2] Open Encrypted 3x BTC-PERP Long (#2 · Multi-Market TP Trigger)",
+      "txHash": "0x43eeaf64d1cfd1852e3447352a0f33d305ccb8d851bed8696e8b6b549de090c9",
+      "gasUsed": "1627320"
+    },
+    {
+      "id": "v2-12",
+      "role": "MEV / Keeper",
+      "label": "[v2] checkAndSettleBatch (Live TP Trigger → 1,000 cUSDC Payout · EIP-712 Verified)",
+      "txHash": "0x6f6b3312aa324d25a6cf1794c1f8ed349295fa5e38e84e7efdf7a1aafcddaad4",
+      "gasUsed": "1483809"
+    },
+    {
+      "id": "v2-13",
+      "role": "Admin",
+      "label": "[v2] Deploy BlindStopVault v2 with Zama Official cUSDCMock (0xbD87...9e78)",
+      "txHash": "0x268111d2217213a170aba4cab5d292210077bcb4a7a36fe7771fa680bbd5443a",
+      "gasUsed": "2991238"
+    },
+    {
+      "id": 1,
+      "role": "Admin / LP",
+      "label": "ERC-7984 Faucet (100,000 cUSDC) + Vault Operator Approval",
+      "txHash": "0x26f0f5ded09324770c1579df76ce0708af7f7fdcef66fc29ee43b07c26554833",
+      "gasUsed": "275781",
+      "blockNumber": "148795928"
+    },
+    {
+      "id": 2,
+      "role": "Admin / LP",
+      "label": "Deposit 50,000 Encrypted cUSDC LP Liquidity (ERC-7984)",
+      "txHash": "0x2b5ea2537f232b4e89ea863ab6ace79976dacf443a64aaf89bb949f82033d387",
+      "gasUsed": "643964",
+      "blockNumber": "148796038"
+    },
+    {
+      "id": 3,
+      "role": "Trader",
+      "label": "Trader ERC-7984 Faucet (100,000 cUSDC) + Vault Operator Approval",
+      "txHash": "0x860e525dc17a738816ce17f4e70ecdc69e034a1924f801714d0e6b8fc99b26b9",
+      "gasUsed": "275781",
+      "blockNumber": "148805485"
+    },
+    {
+      "id": 4,
+      "role": "Trader",
+      "label": "Open 5x Encrypted Long (Hidden Side, Margin, Leverage, SL, TP)",
+      "txHash": "0xb09d94210ef7a89c3de1d329f93b4193144db7b2d1ee121a5dd91005cc1c9179",
+      "gasUsed": "1499009",
+      "blockNumber": "148805513"
+    },
+    {
+      "id": 5,
+      "role": "Keeper / MEV Probe",
+      "label": "Zero-Leakage Stop-Hunt Probe (checkAndSettlePosition #1 -> Silent 0)",
+      "txHash": "0x62c827943bc18fa34a89ffa7f5a93ac5a2493506ed7e13847b8c511efd84ea83",
+      "gasUsed": "1340135",
+      "blockNumber": "148805524"
+    },
+    {
+      "id": 6,
+      "role": "Admin",
+      "label": "Designate Compliance / Risk Auditor Address",
+      "txHash": "0xbbdcd885dc101cf83fce01037239a6284baffbf6121f568353736c1c059615c0",
+      "gasUsed": "102055",
+      "blockNumber": "148805533"
+    },
+    {
+      "id": 7,
+      "role": "Trader",
+      "label": "Selective Auditor Disclosure (grantAuditorAccess for Position #1)",
+      "txHash": "0xbecae971ef9d783405c7c91d90f2a375bd6714bc690eb545723a6cb865e87fef",
+      "gasUsed": "308779",
+      "blockNumber": "148805544"
+    },
+    {
+      "id": 8,
+      "role": "Trader",
+      "label": "Voluntary Confidential Close of Position #1 (ERC-7984 Settlement)",
+      "txHash": "0x4e0a311358c90673a6886cbee45eb884d4f6a3a6b69fab795756c131b2ec249f",
+      "gasUsed": "1036910",
+      "blockNumber": "148805554"
+    },
+    {
+      "id": 9,
+      "role": "Admin",
+      "label": "Transfer Vault Admin + Encrypted Liquidity ACL to User MetaMask",
+      "txHash": "0x48dfa5dc5ff18e0600ebd218dbceb1d18b79fd07e518099633249a5593f08735",
+      "gasUsed": "82720",
+      "blockNumber": "148805568"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+# Goldsky Turbo Pipeline — BlindStop v2 × Zama Confidential ERC-7984 Indexer
+# Reference: https://docs.goldsky.com/turbo-pipelines/sources/zama-decrypted-transfers
+#
+# Streams permissioned ERC-7984 confidential transfers for BlindStopVault v2 on
+# BNB Smart Chain Testnet (chain_id: 97). On-chain transfer amounts remain 100%
+# encrypted; only an auditor/delegate wallet explicitly authorized via Zama ACL
+# can decrypt amounts inside the pipeline using EIP-712 permits.
+
+name: blindstop-v2-zama-auditor-pipeline
+resource_size: s
+
+sources:
+  zama_transfers:
+    type: dataset
+    dataset_name: zama.decrypted_transfers
+    version: 1.0.0
+    chain_id: 97
+    secrets:
+      delegate_private_key: BLINDSTOP_AUDITOR_DELEGATE_KEY
+
+transforms:
+  blindstop_vault_flows:
+    type: sql
+    primary_key: id
+    sql: |
+      SELECT
+        id,
+        block_number,
+        block_timestamp,
+        transaction_hash,
+        token_address,
+        from_address,
+        to_address,
+        decrypted_amount,
+        CASE
+          WHEN LOWER(to_address) = '0xc57a088e1c394c19b92ab809444db33fb8efd021'
+            THEN 'VAULT_INFLOW_LP_OR_MARGIN'
+          WHEN LOWER(from_address) = '0xc57a088e1c394c19b92ab809444db33fb8efd021'
+            AND CAST(decrypted_amount AS BIGINT) = 0
+            THEN 'ZERO_LEAKAGE_PROBE_NOOP'
+          WHEN LOWER(from_address) = '0xc57a088e1c394c19b92ab809444db33fb8efd021'
+            THEN 'CONFIDENTIAL_SETTLEMENT_PAYOUT'
+          ELSE 'OTHER'
+        END AS flow_type
+      FROM zama_transfers
+      WHERE LOWER(token_address) IN (
+        '0x9be86c689e2a8770622f5093866b2358c1cffdfd', -- BlindStop ERC-7984 cUSDC
+        '0xbd875fbc6048461f703691793049da082cef9e78'  -- Zama Official BSC Testnet cUSDCMock
+      )
+      AND (
+        LOWER(from_address) = '0xc57a088e1c394c19b92ab809444db33fb8efd021'
+        OR LOWER(to_address) = '0xc57a088e1c394c19b92ab809444db33fb8efd021'
+      )
+
+sinks:
+  auditor_solvency_postgres:
+    type: postgres
+    from: blindstop_vault_flows
+    schema: blindstop
+    table: confidential_vault_flows
+    secret_name: BLINDSTOP_POSTGRES_SECRET
+    primary_key: id
