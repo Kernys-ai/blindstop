@@ -4,10 +4,12 @@ cache/
 broadcast/
 dependencies/
 
-# Node / Vite
+# Node / Vite / Vercel
 node_modules/
 web/node_modules/
 web/dist/
+.vercel
+web/.vercel
 *.log
 
 # Environment & Keys

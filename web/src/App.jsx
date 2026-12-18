@@ -3,6 +3,7 @@ import {
   BSC_TESTNET,
   MARKETS,
   connectWalletAndZamaSdk,
+  restoreWalletAndZamaSdk,
   decryptHandlesForUser,
   fetchAllMarketPrices,
   fetchMarketCandles,
@@ -275,7 +276,12 @@ function PriceShieldChart({ candles, entryUsd, currentUsd, stopLossUsd, takeProf
 }
 
 export default function App() {
-  const [envMode, setEnvMode] = useState('simulator'); // simulator | testnet
+  const [envMode, setEnvMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('blindstop_env_mode') || 'simulator';
+    }
+    return 'simulator';
+  }); // simulator | testnet
   const [dockTab, setDockTab] = useState('positions'); // positions | inspector | logs | proof | architecture
   const [simRole, setSimRole] = useState('attacker'); // attacker | trader | auditor
   const [selectedMarketId, setSelectedMarketId] = useState(0); // 0=BNB, 1=BTC, 2=ETH
@@ -417,6 +423,36 @@ export default function App() {
     ]);
     setDockTab('logs');
   }
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('blindstop_env_mode', envMode);
+    }
+  }, [envMode]);
+
+  useEffect(() => {
+    let active = true;
+    restoreWalletAndZamaSdk()
+      .then((s) => {
+        if (!active || !s) return;
+        setSession(s);
+        setStatusMsg(`Reconnected ${shortHex(s.account)} on BNB Smart Chain Testnet (97)`);
+        if (s.ethereum?.on) {
+          s.ethereum.on('accountsChanged', (accs) => {
+            if (!accs || accs.length === 0) {
+              localStorage.removeItem('blindstop_wallet_connected');
+              setSession(null);
+            } else {
+              restoreWalletAndZamaSdk().then((ns) => ns && setSession(ns)).catch(() => {});
+            }
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!vaultAddress) return;

@@ -444,6 +444,35 @@ async function connectViaMetaMaskMobile() {
   return { ethereum: provider, account: accounts[0] };
 }
 
+async function buildSessionFromProvider(ethereum, account) {
+  const walletClient = createWalletClient({
+    account,
+    chain: viemBscTestnet,
+    transport: custom(ethereum),
+  });
+
+  const config = createConfig({
+    chains: [zamaBscTestnet],
+    publicClient: readOnlyPublicClient,
+    walletClient,
+    relayers: { [zamaBscTestnet.id]: web() },
+  });
+
+  const sdk = new ZamaSDK(config);
+  return { account, walletClient, sdk, ethereum };
+}
+
+export async function restoreWalletAndZamaSdk() {
+  if (typeof window === 'undefined') return null;
+  if (localStorage.getItem('blindstop_wallet_connected') !== '1') return null;
+  const ethereum = await discoverInjectedProvider();
+  if (!ethereum) return null;
+  const accounts = await ethereum.request({ method: 'eth_accounts' });
+  const account = accounts?.[0];
+  if (!account) return null;
+  return buildSessionFromProvider(ethereum, account);
+}
+
 export async function connectWalletAndZamaSdk() {
   let ethereum = await discoverInjectedProvider();
   let account = null;
@@ -483,34 +512,79 @@ export async function connectWalletAndZamaSdk() {
     }
   }
 
-  const walletClient = createWalletClient({
-    account,
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('blindstop_wallet_connected', '1');
+  }
+
+  return buildSessionFromProvider(ethereum, account);
+}
+
+async function assertVaultAuthorized(session, vaultAddress) {
+  try {
+    const tokenAddress = await readOnlyPublicClient.readContract({
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'collateralToken',
+    });
+    const ok = await readOnlyPublicClient.readContract({
+      address: tokenAddress,
+      abi: ERC7984_ABI,
+      functionName: 'isOperator',
+      args: [session.account, vaultAddress],
+    });
+    if (!ok) {
+      throw new Error(
+        'Vault 토큰 권한(Operator)이 아직 승인되지 않았습니다. 먼저 우측 하단의 "1-Click Faucet + Auth Vault" (또는 Official cUSDCMock 승인) 버튼을 1회 실행해 주세요.',
+      );
+    }
+  } catch (err) {
+    if (err?.message?.includes('Operator')) throw err;
+  }
+}
+
+async function writeBscContract(session, params, fallbackGas = 1_800_000n) {
+  let gasPrice = 120_000_000n; // 0.12 gwei (BSC Testnet live base is 0.1 gwei)
+  try {
+    const livePrice = await readOnlyPublicClient.getGasPrice();
+    gasPrice = (livePrice * 120n) / 100n;
+    if (gasPrice < 100_000_000n) gasPrice = 100_000_000n;
+  } catch {
+    // keep 0.12 gwei fallback
+  }
+
+  let gas = fallbackGas;
+  try {
+    const est = await readOnlyPublicClient.estimateContractGas({
+      ...params,
+      account: session.account,
+    });
+    gas = (est * 125n) / 100n;
+  } catch {
+    // use safe fallback gas cap instead of MetaMask's inflated 28M fallback
+  }
+
+  return session.walletClient.writeContract({
+    ...params,
+    account: session.account,
     chain: viemBscTestnet,
-    transport: custom(ethereum),
+    gas,
+    gasPrice,
   });
-
-  const config = createConfig({
-    chains: [zamaBscTestnet],
-    publicClient: readOnlyPublicClient,
-    walletClient,
-    relayers: { [zamaBscTestnet.id]: web() },
-  });
-
-  const sdk = new ZamaSDK(config);
-  return { account, walletClient, sdk };
 }
 
 export async function txFaucetAndAuthorize(session, tokenAddress, vaultAddress, onProgress) {
   const until = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
   onProgress?.('1/2 Confirm Faucet + Vault Auth in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: tokenAddress,
-    abi: ERC7984_ABI,
-    functionName: 'faucetAndAuthorize',
-    args: [vaultAddress, until],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: tokenAddress,
+      abi: ERC7984_ABI,
+      functionName: 'faucetAndAuthorize',
+      args: [vaultAddress, until],
+    },
+    350_000n,
+  );
   onProgress?.('2/2 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
@@ -519,20 +593,23 @@ export async function txFaucetAndAuthorize(session, tokenAddress, vaultAddress, 
 export async function txSetOperator(session, tokenAddress, vaultAddress, onProgress) {
   const until = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
   onProgress?.('1/2 Confirm Official Zama cUSDCMock setOperator in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: tokenAddress,
-    abi: ERC7984_ABI,
-    functionName: 'setOperator',
-    args: [vaultAddress, until],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: tokenAddress,
+      abi: ERC7984_ABI,
+      functionName: 'setOperator',
+      args: [vaultAddress, until],
+    },
+    120_000n,
+  );
   onProgress?.('2/2 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
 }
 
 export async function txDepositLiquidity(session, vaultAddress, amountUsdc, onProgress) {
+  await assertVaultAuthorized(session, vaultAddress);
   const raw = BigInt(Math.round(Number(amountUsdc) * 1e6));
   onProgress?.('1/3 Encrypting LP amount with Zama FHE...');
   const encrypted = await session.sdk.encrypt({
@@ -541,14 +618,16 @@ export async function txDepositLiquidity(session, vaultAddress, amountUsdc, onPr
     values: [{ type: 'euint64', value: raw }],
   });
   onProgress?.('2/3 Confirm LP deposit in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: vaultAddress,
-    abi: CIPHERPERP_ABI,
-    functionName: 'depositLiquidity',
-    args: [encrypted.encryptedValues[0], encrypted.inputProof],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'depositLiquidity',
+      args: [encrypted.encryptedValues[0], encrypted.inputProof],
+    },
+    900_000n,
+  );
   onProgress?.('3/3 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
@@ -560,6 +639,7 @@ export async function txOpenEncryptedPosition(
   { marketId = 0, label, isLong, marginUsdc, leverage, stopLossUsd, takeProfitUsd },
   onProgress,
 ) {
+  await assertVaultAuthorized(session, vaultAddress);
   const marginRaw = BigInt(Math.round(Number(marginUsdc) * 1e6));
   const levRaw = BigInt(Math.max(1, Math.min(20, Math.round(Number(leverage)))));
   const slCents = BigInt(Math.max(0, Math.round(Number(stopLossUsd || 0) * 100)));
@@ -579,23 +659,25 @@ export async function txOpenEncryptedPosition(
   });
 
   onProgress?.('2/3 Confirm shielded order in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: vaultAddress,
-    abi: CIPHERPERP_ABI,
-    functionName: 'openPosition',
-    args: [
-      Number(marketId),
-      label,
-      encrypted.encryptedValues[0],
-      encrypted.encryptedValues[1],
-      encrypted.encryptedValues[2],
-      encrypted.encryptedValues[3],
-      encrypted.encryptedValues[4],
-      encrypted.inputProof,
-    ],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'openPosition',
+      args: [
+        Number(marketId),
+        label,
+        encrypted.encryptedValues[0],
+        encrypted.encryptedValues[1],
+        encrypted.encryptedValues[2],
+        encrypted.encryptedValues[3],
+        encrypted.encryptedValues[4],
+        encrypted.inputProof,
+      ],
+    },
+    2_100_000n,
+  );
   onProgress?.('3/3 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
@@ -603,14 +685,16 @@ export async function txOpenEncryptedPosition(
 
 export async function txBatchKeeperSettle(session, vaultAddress, positionIds, onProgress) {
   onProgress?.('1/2 Confirm batch zero-leakage keeper probe in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: vaultAddress,
-    abi: CIPHERPERP_ABI,
-    functionName: 'checkAndSettleBatch',
-    args: [positionIds.map((id) => BigInt(id))],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'checkAndSettleBatch',
+      args: [positionIds.map((id) => BigInt(id))],
+    },
+    2_000_000n,
+  );
   onProgress?.('2/2 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
@@ -636,20 +720,23 @@ export async function txUpdateShieldedOrders(
     ],
   });
   onProgress?.('2/3 Confirm shielded SL/TP update in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: vaultAddress,
-    abi: CIPHERPERP_ABI,
-    functionName: 'updateShieldedOrders',
-    args: [BigInt(positionId), encrypted.encryptedValues[0], encrypted.encryptedValues[1], encrypted.inputProof],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'updateShieldedOrders',
+      args: [BigInt(positionId), encrypted.encryptedValues[0], encrypted.encryptedValues[1], encrypted.inputProof],
+    },
+    900_000n,
+  );
   onProgress?.('3/3 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
 }
 
 export async function txAddConfidentialMargin(session, vaultAddress, positionId, extraMarginUsdc, onProgress) {
+  await assertVaultAuthorized(session, vaultAddress);
   const extraRaw = BigInt(Math.round(Number(extraMarginUsdc) * 1e6));
   onProgress?.('1/3 Encrypting margin top-up with Zama FHE...');
   const encrypted = await session.sdk.encrypt({
@@ -658,14 +745,16 @@ export async function txAddConfidentialMargin(session, vaultAddress, positionId,
     values: [{ type: 'euint64', value: extraRaw }],
   });
   onProgress?.('2/3 Confirm confidential margin top-up in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: vaultAddress,
-    abi: CIPHERPERP_ABI,
-    functionName: 'addConfidentialMargin',
-    args: [BigInt(positionId), encrypted.encryptedValues[0], encrypted.inputProof],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'addConfidentialMargin',
+      args: [BigInt(positionId), encrypted.encryptedValues[0], encrypted.inputProof],
+    },
+    1_500_000n,
+  );
   onProgress?.('3/3 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
@@ -673,14 +762,16 @@ export async function txAddConfidentialMargin(session, vaultAddress, positionId,
 
 export async function txGrantAuditorAccess(session, vaultAddress, positionId, onProgress) {
   onProgress?.('1/2 Confirm selective auditor ACL grant in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: vaultAddress,
-    abi: CIPHERPERP_ABI,
-    functionName: 'grantAuditorAccess',
-    args: [BigInt(positionId)],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'grantAuditorAccess',
+      args: [BigInt(positionId)],
+    },
+    650_000n,
+  );
   onProgress?.('2/2 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
@@ -688,14 +779,16 @@ export async function txGrantAuditorAccess(session, vaultAddress, positionId, on
 
 export async function txClosePosition(session, vaultAddress, positionId, onProgress) {
   onProgress?.('1/2 Confirm position close in MetaMask...');
-  const hash = await session.walletClient.writeContract({
-    address: vaultAddress,
-    abi: CIPHERPERP_ABI,
-    functionName: 'closePosition',
-    args: [BigInt(positionId)],
-    account: session.account,
-    chain: viemBscTestnet,
-  });
+  const hash = await writeBscContract(
+    session,
+    {
+      address: vaultAddress,
+      abi: CIPHERPERP_ABI,
+      functionName: 'closePosition',
+      args: [BigInt(positionId)],
+    },
+    1_400_000n,
+  );
   onProgress?.('2/2 Waiting for BSC Testnet confirmation...');
   await readOnlyPublicClient.waitForTransactionReceipt({ hash });
   return hash;
