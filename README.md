@@ -57,13 +57,13 @@ BlindStopVault v2 (Solidity 0.8.27 · @fhevm/solidity 0.14.9 · ZamaBscConfig)
 
 ---
 
-## Live On-Chain E2E Proof (13/13 BSC Testnet Transactions)
+## Live On-Chain E2E Proof (20/20 BSC Testnet Transactions · Both Vaults)
 
 Full transaction receipts are indexed in [`web/src/e2eProof.json`](web/src/e2eProof.json). Key highlights:
 
 | Step | Action | BSC Testnet Tx |
 | --- | --- | --- |
-| `v2-2` | Deposit 50,000 Encrypted `cUSDC` LP Liquidity | [0x8cbd...e505](https://testnet.bscscan.com/tx/0x8cbd8b389f0cbe541e6195c260f6af486934b8798fa068591749919c72d5e505) |
+| `v2-2` | Deposit 50,000 Encrypted `cUSDC` LP Liquidity (1-Click Vault) | [0x8cbd...e505](https://testnet.bscscan.com/tx/0x8cbd8b389f0cbe541e6195c260f6af486934b8798fa068591749919c72d5e505) |
 | `v2-6` | Open Encrypted 5x BNB-PERP Long (Dir/Margin/Lev/SL/TP Shielded) | [0x8352...8f62](https://testnet.bscscan.com/tx/0x835292ed775f422715a89f5fcafa31957160fa76a36ff348d4348a17a3ac8f62) |
 | `v2-7` | `updateShieldedOrders` (Update Encrypted SL/TP Without Leakage) | [0x3c5d...d69e](https://testnet.bscscan.com/tx/0x3c5d6501bdaf49651f8ea5e1dbccb509f3e9c7e051d1518461aab9d47636d69e) |
 | `v2-8` | `addConfidentialMargin` (+500 Encrypted `cUSDC` Top-Up) | [0x0880...0e21](https://testnet.bscscan.com/tx/0x0880f4d166b67a1bbd9f310f49126bd75a8f0d612689ede054fd8dfa5e750e21) |
@@ -72,6 +72,10 @@ Full transaction receipts are indexed in [`web/src/e2eProof.json`](web/src/e2ePr
 | `v2-11` | Open Encrypted 3x BTC-PERP Long (#2 · Multi-Market) | [0x43ee...90c9](https://testnet.bscscan.com/tx/0x43eeaf64d1cfd1852e3447352a0f33d305ccb8d851bed8696e8b6b549de090c9) |
 | `v2-12` | **Live TP Trigger Settlement (`1,000 cUSDC` Payout · EIP-712 Decrypted)** | [0x6f6b...aad4](https://testnet.bscscan.com/tx/0x6f6b3312aa324d25a6cf1794c1f8ed349295fa5e38e84e7efdf7a1aafcddaad4) |
 | `v2-13` | Deploy BlindStopVault v2 with Zama Official `cUSDCMock` | [0x2681...443a](https://testnet.bscscan.com/tx/0x268111d2217213a170aba4cab5d292210077bcb4a7a36fe7771fa680bbd5443a) |
+| `off-3` | Wrap 10,000 `USDCMock` → **Official Zama `cUSDCMock` (ERC-7984)** | [0xd5a0...b4e2](https://testnet.bscscan.com/tx/0xd5a00da3184cdc9a96a81b77632ecddf74dc8a8e5170c3b91204d3697b18b4e2) |
+| `off-5` | Deposit 5,000 Encrypted **Official `cUSDCMock`** LP Liquidity | [0xa09a...86e4](https://testnet.bscscan.com/tx/0xa09aa5dfe89be9de734aedcf8a8de6469cebcf12023a85dd6f366ac3e02a86e4) |
+| `off-6` | Open Encrypted 3x BNB-PERP Long on **Official `cUSDCMock` Vault** (#1) | [0x99b8...a176](https://testnet.bscscan.com/tx/0x99b82b1847a4b8aa109ed1dd73cf357c763894cd1acb661169d57d54b90ba176) |
+| `off-7` | **Live TP Settlement on Official `cUSDCMock` (`1,000 cUSDCMock` EIP-712 Decrypted)** | [0x9364...4d49](https://testnet.bscscan.com/tx/0x93647c75b92b11ea004094714e462ac74ebbeec71fffdf952d4dfe0bb6e44d49) |
 
 > Compare `v2-10` (non-triggered probe) and `v2-12` (live TP trigger) on BscScan: both succeed with `ConfidentialTransfer` and identical event structure — an outside observer cannot distinguish which call actually settled a position.
 

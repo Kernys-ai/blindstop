@@ -106,6 +106,58 @@
       "gasUsed": "2991238"
     },
     {
+      "id": "off-1",
+      "role": "Trader / LP",
+      "label": "[Official cUSDCMock] Mint 10,000 Public USDCMock",
+      "txHash": "0xcea2846a9ddab578267ef40b3a4939a1c376d5e2bc306bdbdc6bbbae75d38706",
+      "gasUsed": "52587"
+    },
+    {
+      "id": "off-2",
+      "role": "Trader / LP",
+      "label": "[Official cUSDCMock] Approve Official cUSDCMock Wrapper",
+      "txHash": "0x6daf874f1265644fb4b958fa26353422a6412c7da4f42b45bd1c71cdee905d6a",
+      "gasUsed": "46904"
+    },
+    {
+      "id": "off-3",
+      "role": "Trader / LP",
+      "label": "[Official cUSDCMock] Wrap 10,000 USDCMock -> Official Zama cUSDCMock (ERC-7984)",
+      "txHash": "0xd5a00da3184cdc9a96a81b77632ecddf74dc8a8e5170c3b91204d3697b18b4e2",
+      "gasUsed": "374973"
+    },
+    {
+      "id": "off-4",
+      "role": "Trader / LP",
+      "label": "[Official cUSDCMock] setOperator on Official BlindStopVault v2",
+      "txHash": "0x2f1def3f8e801fc54b09d6d0d6fc195716d1e8e1c40f359f92490bf91967e9fd",
+      "gasUsed": "51210"
+    },
+    {
+      "id": "off-5",
+      "role": "Admin / LP",
+      "label": "[Official cUSDCMock] Deposit 5,000 Encrypted Official cUSDCMock LP Liquidity",
+      "txHash": "0xa09aa5dfe89be9de734aedcf8a8de6469cebcf12023a85dd6f366ac3e02a86e4",
+      "gasUsed": "705126",
+      "blockNumber": "149300261"
+    },
+    {
+      "id": "off-6",
+      "role": "Trader",
+      "label": "[Official cUSDCMock] Open Encrypted 3x BNB-PERP Long (#1 · 1,000 cUSDCMock)",
+      "txHash": "0x99b82b1847a4b8aa109ed1dd73cf357c763894cd1acb661169d57d54b90ba176",
+      "gasUsed": "1650371",
+      "blockNumber": "149300283"
+    },
+    {
+      "id": "off-7",
+      "role": "Keeper",
+      "label": "[Official cUSDCMock] Live TP Settlement (1,000 cUSDCMock Payout · EIP-712 Decrypted)",
+      "txHash": "0x93647c75b92b11ea004094714e462ac74ebbeec71fffdf952d4dfe0bb6e44d49",
+      "gasUsed": "1464808",
+      "blockNumber": "149300293"
+    },
+    {
       "id": 1,
       "role": "Admin / LP",
       "label": "ERC-7984 Faucet (100,000 cUSDC) + Vault Operator Approval",
