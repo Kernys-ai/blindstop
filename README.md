@@ -87,7 +87,8 @@ src/
 script/
   DeployBlindStopV2.s.sol         # Supports both 1-click cUSDC & USE_OFFICIAL_ZAMA_CUSDC=true
 test/
-  BlindStopVault.t.sol            # FHEVM Foundry tests (positions, SL/TP, liquidation, ACL)
+  BlindStopVault.t.sol            # 10/10 FHEVM functional tests (multi-market, SL/TP, batch keeper, ACL)
+  BlindStopSecurity.t.sol         # 10/10 Red-Team & security invariant tests (0-leak event footprint, ACL, replay, solvency)
   OfficialZamaBscFork.t.sol       # BSC Testnet fork test against Zama Official cUSDCMock
 goldsky/
   blindstop-zama-pipeline.yaml    # Goldsky indexer pipeline for chain 97 ERC-7984 events
@@ -103,9 +104,12 @@ web/
 
 ## Quickstart
 
-### 1. Run Official Zama `cUSDCMock` BSC Testnet Fork Test
+### 1. Run Foundry FHEVM Test Suites (20/20 Passing) & BSC Testnet Fork Test
 ```bash
 forge soldeer install
+# Core functional (10/10) + Red-Team & Security Invariants (10/10)
+forge test --match-path "test/BlindStop*.t.sol" -vv
+# Official Zama cUSDCMock BSC Testnet fork test
 forge test --match-path test/OfficialZamaBscFork.t.sol --fork-url https://data-seed-prebsc-1-s1.bnbchain.org:8545 -vv
 ```
 

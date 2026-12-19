@@ -53,8 +53,16 @@ cast call 0x36F857a093E5a07d9269A6E4e36f797C7DD057db "getOraclePriceCents(uint8)
   --rpc-url https://data-seed-prebsc-1-s1.bnbchain.org:8545
 ```
 
-### Step 5 — Run Official Zama BSC Testnet Fork Test (60 sec)
+### Step 5 — Run Foundry FHEVM Functional + Red-Team Security Suite (20/20 Passing) & Fork Test
 ```bash
+# 10/10 Functional + 10/10 Red-Team Security Invariants:
+#   - Identical event footprint (non-triggered probe vs triggered SL settlement)
+#   - acl.isAllowedForDecryption(handle) == false across all handles before & after settlement
+#   - Selective auditor ACL isolation, double-settlement replay guard, short liquidation,
+#     leverage clamping [1, 20], vault liquidity payout cap, unauthorized access & oracle guards
+forge test --match-path "test/BlindStop*.t.sol" -vv
+
+# Official Zama cUSDCMock BSC Testnet fork compatibility
 forge test --match-path test/OfficialZamaBscFork.t.sol \
   --fork-url https://data-seed-prebsc-1-s1.bnbchain.org:8545 -vv
 ```
