@@ -282,7 +282,9 @@ export default function App() {
     }
     return 'simulator';
   }); // simulator | testnet
-  const [dockTab, setDockTab] = useState('positions'); // positions | inspector | logs | proof | architecture
+  const [dockTab, setDockTab] = useState('positions'); // positions | mev | inspector | logs | proof | architecture
+  const [mevSimStep, setMevSimStep] = useState(3); // 0=idle, 1=scan, 2=attack, 3=verdict
+  const [mevSimRunning, setMevSimRunning] = useState(false);
   const [simRole, setSimRole] = useState('attacker'); // attacker | trader | auditor
   const [selectedMarketId, setSelectedMarketId] = useState(0); // 0=BNB, 1=BTC, 2=ETH
 
@@ -658,6 +660,17 @@ export default function App() {
       ? displayPrice * (1 - 1 / Math.max(1, Number(posLev)))
       : displayPrice * (1 + 1 / Math.max(1, Number(posLev)));
 
+  function runMevComparisonSim() {
+    setDockTab('mev');
+    setMevSimRunning(true);
+    setMevSimStep(1);
+    setTimeout(() => setMevSimStep(2), 750);
+    setTimeout(() => {
+      setMevSimStep(3);
+      setMevSimRunning(false);
+    }, 1650);
+  }
+
   return (
     <div className="terminal">
       {/* Top Market Ticker Bar */}
@@ -834,6 +847,9 @@ export default function App() {
               </span>
             </div>
             <div className="sim-action-row">
+              <button className="btn-flat accent" onClick={runMevComparisonSim}>
+                {mevSimRunning ? 'Simulating...' : '▶ MEV Stop-Hunt Compare'}
+              </button>
               <button className="btn-flat danger" onClick={simulateKeeperProbe}>
                 Probe Stop-Loss
               </button>
@@ -860,6 +876,12 @@ export default function App() {
                 onClick={() => setDockTab('positions')}
               >
                 {envMode === 'simulator' ? 'Shielded Position (Sim)' : `Live Positions (${liveState?.totalPositions || 0})`}
+              </button>
+              <button
+                className={`dock-tab mev-tab ${dockTab === 'mev' ? 'active' : ''}`}
+                onClick={() => setDockTab('mev')}
+              >
+                MEV Stop-Hunt Compare
               </button>
               <button
                 className={`dock-tab ${dockTab === 'inspector' ? 'active' : ''}`}
@@ -1279,6 +1301,107 @@ export default function App() {
                   </tbody>
                 </table>
               )}
+
+              {dockTab === 'mev' && (() => {
+                const entry = simPos.entryUsd;
+                const sl = simPos.stopLossUsd;
+                const wickPrice = simPos.isLong ? sl * 0.996 : sl * 1.004;
+                const reboundPrice = simPos.isLong ? entry * 1.022 : entry * 0.978;
+                const fmtUsd = (p) => (p >= 1000 ? `$${Math.round(p).toLocaleString()}` : `$${p.toFixed(2)}`);
+                const reboundProfit = Math.round(simPos.margin * simPos.leverage * 0.022);
+                const publicLoss = Math.round(simPos.margin * Math.min(0.95, (Math.abs(entry - sl) / entry) * simPos.leverage));
+                return (
+                  <div className="mev-compare-wrap">
+                    <div className="mev-toolbar">
+                      <div className="mev-summary-meta">
+                        <span className="mev-pill">LIVE SCENARIO</span>
+                        <span className="mono" style={{ fontSize: 11, color: '#848e9c' }}>
+                          {activeMarket.pair} · Entry {fmtUsd(entry)} · {simPos.leverage}x {simPos.isLong ? 'LONG' : 'SHORT'} · Margin ${simPos.margin.toLocaleString()} · Hidden SL {fmtUsd(sl)}
+                        </span>
+                      </div>
+                      <button className="btn-flat accent" disabled={mevSimRunning} onClick={runMevComparisonSim}>
+                        {mevSimRunning ? 'Running 3-Step Attack...' : '▶ Replay 1-Click Stop-Hunt'}
+                      </button>
+                    </div>
+
+                    <div className="mev-grid">
+                      {/* Left: Public Perp */}
+                      <div className="mev-card vuln">
+                        <div className="mev-card-head">
+                          <span className="mev-title vuln">Traditional Public Perp DEX</span>
+                          <span className="mev-badge vuln">STOP-HUNTED</span>
+                        </div>
+                        <div className="mev-steps">
+                          <div className={`mev-step ${mevSimStep >= 1 ? 'shown' : ''}`}>
+                            <span className="mev-step-num">1</span>
+                            <div>
+                              <strong>Mempool &amp; Storage Read (Plaintext)</strong>
+                              <p className="mono">
+                                side={simPos.isLong ? 'LONG' : 'SHORT'} · stopLoss={fmtUsd(sl)} · margin=${simPos.margin.toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+                          <div className={`mev-step ${mevSimStep >= 2 ? 'shown' : ''}`}>
+                            <span className="mev-step-num">2</span>
+                            <div>
+                              <strong>Targeted Flash Wick to {fmtUsd(wickPrice)}</strong>
+                              <p>
+                                MEV bot pushes spot just past {fmtUsd(sl)}, sweeps the stop cluster, then lets price rebound to {fmtUsd(reboundPrice)}.
+                              </p>
+                            </div>
+                          </div>
+                          <div className={`mev-step ${mevSimStep >= 3 ? 'shown' : ''}`}>
+                            <span className="mev-step-num">3</span>
+                            <div>
+                              <strong>Outcome: Forced Stop-Out</strong>
+                              <div className="mev-verdict vuln mono">
+                                Trader: -${publicLoss.toLocaleString()} (STOPPED OUT) · MEV Bot: +${Math.round(publicLoss * 0.85).toLocaleString()}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right: BlindStop v2 */}
+                      <div className="mev-card safe">
+                        <div className="mev-card-head">
+                          <span className="mev-title safe">BlindStop v2 (Zama FHEVM + ERC-7984)</span>
+                          <span className="mev-badge safe">ZERO-LEAKAGE</span>
+                        </div>
+                        <div className="mev-steps">
+                          <div className={`mev-step ${mevSimStep >= 1 ? 'shown' : ''}`}>
+                            <span className="mev-step-num">1</span>
+                            <div>
+                              <strong>On-Chain Storage Read (Sealed Handles)</strong>
+                              <p className="mono">
+                                side=ebool:0x8a3f.. · stopLoss=euint64:0x7e21.. · PubDecrypt=0
+                              </p>
+                            </div>
+                          </div>
+                          <div className={`mev-step ${mevSimStep >= 2 ? 'shown' : ''}`}>
+                            <span className="mev-step-num">2</span>
+                            <div>
+                              <strong>Blind Keeper Probe → Branchless No-Op</strong>
+                              <p>
+                                Bot probes blindly via <code>checkAndSettlePosition()</code>. <code>FHE.select</code> transfers encrypted <code>0</code> with 100% identical <code>PositionChecked</code> log footprint.
+                              </p>
+                            </div>
+                          </div>
+                          <div className={`mev-step ${mevSimStep >= 3 ? 'shown' : ''}`}>
+                            <span className="mev-step-num">3</span>
+                            <div>
+                              <strong>Outcome: Position Protected</strong>
+                              <div className="mev-verdict safe mono">
+                                Trader: +${reboundProfit.toLocaleString()} at {fmtUsd(reboundPrice)} · MEV Bot: Gas Wasted (0 bits leaked)
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {dockTab === 'architecture' && (
                 <div className="compare-grid">

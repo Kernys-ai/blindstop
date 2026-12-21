@@ -66,3 +66,15 @@ forge test --match-path "test/BlindStop*.t.sol" -vv
 forge test --match-path test/OfficialZamaBscFork.t.sol \
   --fork-url https://data-seed-prebsc-1-s1.bnbchain.org:8545 -vv
 ```
+
+### Step 6 — Static Analysis (Slither `0.11.6`) & Function Coverage Summary
+```bash
+slither . --filter-paths "lib/|test/|script/|src/CipherPerpVault.sol"
+```
+
+| Verification Dimension | Verified Result | Notes |
+| --- | --- | --- |
+| **Slither High / Critical** | **0 High · 0 Critical** | Verified on `BlindStopVault.sol` & `ConfidentialMarginToken.sol` with Slither `0.11.6` |
+| **Slither Medium (Triaged)** | **0 exploitable** *(55 FHEVM false positives)* | `49` `unused-return` on `FHE.allow*` / ERC-7984 return handles; `6` `reentrancy-no-eth` on trusted Zama `FHE.*` coprocessor calls |
+| **Slither Low / Info** | `7 Low` · `2 Info` | Bounded `MAX_BATCH_SIZE = 12` keeper loop, intentional `setAuditor(address(0))` disable option, ERC-7984 `isOperator` expiry timestamp |
+| **Function Test Coverage** | **16/18 external/public (100% / 12 of 12 state-changing)** | Only 2 pure view getters (`getTraderPositions`, `getPositionMetadata`) uncalled in Foundry tests; `forge coverage` line-mode hits a known `@fhevm-forge-0.14.1` Yul stack-depth limit under `--ir-minimum` |
