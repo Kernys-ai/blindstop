@@ -491,6 +491,9 @@ export default function App() {
       const txHash = await fn((step) => setTxStep(step));
       setLastTxHash(txHash || '');
       setStatusMsg(`Confirmed ${name} · ${shortHex(txHash)}`);
+      if (name === 'open') {
+        setDockTab('positions');
+      }
       if (vaultAddress) {
         const st = await fetchVaultState(vaultAddress);
         setLiveState(st);

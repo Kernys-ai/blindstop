@@ -351,7 +351,8 @@ export async function fetchVaultState(vaultAddress) {
 
   const count = Number(nextPositionId) - 1;
   const positions = [];
-  for (let id = 1; id <= Math.min(count, 12); id++) {
+  const startId = Math.max(1, count - 11);
+  for (let id = count; id >= startId; id--) {
     const [meta, handles] = await Promise.all([
       readOnlyPublicClient.readContract({
         address: vaultAddress,
