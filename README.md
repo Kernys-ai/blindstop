@@ -1,7 +1,26 @@
-# BlindStop — Confidential Perpetual Trading & Zero-Leakage Stop-Hunting Protection on BNB Chain
+<p align="center">
+  <img src="web/public/favicon.svg" alt="BlindStop Precision Eclipse Cut Logo" width="84" height="84" />
+</p>
+
+<h1 align="center">BlindStop v2</h1>
+
+<p align="center">
+  <strong>Stop-Hunt-Proof Confidential Perpetual Vault on BNB Chain (Zama FHEVM + ERC-7984 + Chainlink)</strong>
+</p>
+
+<p align="center">
+  <a href="https://blindstop-chi.vercel.app"><strong>Live Interactive Demo</strong></a> ·
+  <a href="https://testnet.bscscan.com/address/0xc57A088E1C394C19b92ab809444Db33FB8eFD021"><strong>1-Click Vault (BscScan)</strong></a> ·
+  <a href="https://testnet.bscscan.com/address/0x36F857a093E5a07d9269A6E4e36f797C7DD057db"><strong>Official cUSDCMock Vault</strong></a> ·
+  <a href="THREAT_MODEL.md"><strong>Threat Model</strong></a> ·
+  <a href="EVALUATION.md"><strong>Judge Guide</strong></a>
+</p>
 
 > **Hide your stop-loss from the chain.**  
 > Built for the **BNB Privacy Hackathon — Zama Track (Confidential Onchain Finance)** on **BNB Smart Chain Testnet (Chain ID 97)**.
+>
+> - **Live Demo**: [https://blindstop-chi.vercel.app](https://blindstop-chi.vercel.app) *(Simulator + 1-Click MEV Stop-Hunt Compare + BSC Testnet Live MetaMask EIP-712)*
+> - **Privacy Guarantee**: `21` distinct Zama FHE operators · **`0` calls to `makePubliclyDecryptable`** · Branchless `FHE.select` settlement · `20/20` live BSC Testnet transactions verified across both vaults · `3/3` Sourcify Full Match · `Slither 0 High`
 
 ---
 
@@ -127,7 +146,7 @@ cd web
 npm install
 npm run dev
 ```
-- **Simulator Mode** works immediately with zero wallet setup (interactive OHLC chart, stop-hunt simulator, Ciphertext Inspector).
+- **Simulator Mode & 1-Click MEV Stop-Hunt Compare** work immediately with zero wallet setup (interactive OHLC chart, side-by-side Public Perp vs. BlindStop FHE stop-hunt replay, Ciphertext Inspector).
 - **BSC Testnet Live Mode** connects MetaMask (injected / EIP-6963 / MetaMask SDK), supports switching between **1-Click Vault** and **Official Zama `cUSDCMock` Vault**, and runs real FHE encryption, on-chain transactions, and EIP-712 user decryption.
 
 ---
@@ -136,3 +155,9 @@ npm run dev
 
 - [`THREAT_MODEL.md`](THREAT_MODEL.md) — Cryptographic privacy guarantees, comparison-oracle defense, ACL matrix, and known limitations.
 - [`EVALUATION.md`](EVALUATION.md) — 5-minute judge verification guide mapped directly to Zama's judging criteria.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
