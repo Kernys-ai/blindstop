@@ -680,8 +680,48 @@ export default function App() {
       <header className="market-bar">
         <div className="market-left">
           <div className="wordmark">
-            <span className="wordmark-mark">B</span>
-            <span>BLINDSTOP</span>
+            <svg className="wordmark-svg" width="26" height="26" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="bsHdrRing" x1="18" y1="14" x2="110" y2="114" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#6EFFD8" />
+                  <stop offset="45%" stopColor="#00E5A0" />
+                  <stop offset="100%" stopColor="#007A68" />
+                </linearGradient>
+                <linearGradient id="bsHdrCore" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#A7FFEA" />
+                  <stop offset="42%" stopColor="#00E5A0" />
+                  <stop offset="100%" stopColor="#006B5E" />
+                </linearGradient>
+                <linearGradient id="bsHdrGold" x1="22" y1="98" x2="106" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#C98800" />
+                  <stop offset="35%" stopColor="#F5BE14" />
+                  <stop offset="68%" stopColor="#FFF0A8" />
+                  <stop offset="100%" stopColor="#F0B90B" />
+                </linearGradient>
+                <mask id="bsHdrCrescent">
+                  <rect width="128" height="128" fill="black" />
+                  <circle cx="64" cy="64" r="35" fill="white" />
+                  <circle cx="51" cy="59" r="30.5" fill="black" />
+                  <g transform="rotate(-36 64 64)">
+                    <rect x="8" y="55" width="112" height="18" rx="9" fill="black" />
+                  </g>
+                </mask>
+                <mask id="bsHdrRingMask">
+                  <rect width="128" height="128" fill="white" />
+                  <g transform="rotate(-36 64 64)">
+                    <rect x="6" y="54" width="116" height="20" rx="10" fill="black" />
+                  </g>
+                </mask>
+              </defs>
+              <circle cx="64" cy="64" r="47" stroke="url(#bsHdrRing)" strokeWidth="7" mask="url(#bsHdrRingMask)" />
+              <rect width="128" height="128" fill="url(#bsHdrCore)" mask="url(#bsHdrCrescent)" />
+              <g transform="rotate(-36 64 64)">
+                <rect x="18" y="59.2" width="92" height="9.6" rx="4.8" fill="url(#bsHdrGold)" />
+              </g>
+            </svg>
+            <span>
+              BLIND<span style={{ color: '#00E5A0' }}>STOP</span>
+            </span>
           </div>
           <div className="divider-v" />
           <div className="market-tabs">
